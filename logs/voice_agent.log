@@ -1,0 +1,31 @@
+2026-02-06 17:12:29,850 {"event":"background_worker_started"}
+2026-02-06 17:12:36,805 twilio_inbound call_id=CAafc71005a6a6273d9598acf70ae9a02b from=+13128107197 to=+14402764578
+2026-02-06 17:12:37,922 HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-06 17:12:37,927 {"event": "rewrite_metrics", "case_state": "NO_CASE", "latency_ms": 1122.09, "timed_out": false, "validation_failed": false}
+2026-02-06 17:12:37,928 openai_tts_request model=gpt-4o-mini-tts voice=alloy response_format=mp3 text_chars=95
+2026-02-06 17:12:39,385 HTTP Request: POST https://api.openai.com/v1/audio/speech "HTTP/1.1 200 OK"
+2026-02-06 17:12:40,084 openai_tts_success status=200 bytes=100224 content_type=audio/mpeg magic=fff3c4c400594c39
+2026-02-06 17:12:40,085 {"event": "http_request", "request_id": "8bb5b15b-9dcb-4119-863f-40f58c4e51b7", "method": "POST", "path": "/v1/voice/twilio/inbound", "status_code": 200, "latency_ms": 3297.01, "case_id": null}
+2026-02-06 17:12:40,268 {"event": "http_request", "request_id": "867fa4ad-094b-4614-b8cd-241f110186d5", "method": "GET", "path": "/v1/voice/audio/5a5d8d6d-4c06-4d4a-848f-e0ea4ffb6667.mp3", "status_code": 200, "latency_ms": 2.88, "case_id": null}
+2026-02-06 17:12:56,454 twilio_utterance_received call_id=CAafc71005a6a6273d9598acf70ae9a02b has_speech_result=False has_recording_url=True
+2026-02-06 17:12:56,456 twilio_recording_download_skipped_or_failed call_id=CAafc71005a6a6273d9598acf70ae9a02b using_url_mode=true
+2026-02-06 17:12:56,456 deepgram_prerecorded_request model=nova-3 mode=url url=https://api.twilio.com/2010-04-01/Accounts/AC2428fbc222e1cf64d22c551e597e0d15/Recordings/REd6936ad8c4fa9a3ff3f988bda210e67a.wav
+2026-02-06 17:12:56,855 HTTP Request: POST https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true "HTTP/1.1 400 Bad Request"
+2026-02-06 17:12:56,855 deepgram_prerecorded_error status=400 body={"err_code":"REMOTE_CONTENT_ERROR","err_msg":"The remote server hosting the media returned a client error: 401 Unauthorized.","request_id":"fff8165d-051b-407f-859f-44dd5489b611"}
+2026-02-06 17:12:56,855 Deepgram transcription failed for call CAafc71005a6a6273d9598acf70ae9a02b: Client error '400 Bad Request' for url 'https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/400
+2026-02-06 17:12:56,855 openai_tts_request model=gpt-4o-mini-tts voice=alloy response_format=mp3 text_chars=69
+2026-02-06 17:12:57,831 HTTP Request: POST https://api.openai.com/v1/audio/speech "HTTP/1.1 200 OK"
+2026-02-06 17:12:58,131 openai_tts_success status=200 bytes=79488 content_type=audio/mpeg magic=fff3c4c4005a9439
+2026-02-06 17:12:58,131 {"event": "http_request", "request_id": "485d4b96-a18d-42d8-bea4-940fb547c942", "method": "POST", "path": "/v1/voice/twilio/utterance", "status_code": 200, "latency_ms": 1678.91, "case_id": null}
+2026-02-06 17:12:58,323 {"event": "http_request", "request_id": "70aad978-d0cb-4819-b46f-e2c08889c859", "method": "GET", "path": "/v1/voice/audio/ad88eadc-023e-4607-9ed4-04e5be6513cb.mp3", "status_code": 200, "latency_ms": 1.64, "case_id": null}
+2026-02-06 17:13:02,416 {"event": "http_request", "request_id": "f1079d67-d1b6-410b-98fa-d4ec655bdd1f", "method": "POST", "path": "/v1/voice/twilio/status", "status_code": 200, "latency_ms": 1.53, "case_id": null}
+2026-02-06 17:23:57,389 twilio_inbound call_id=CA84ad5f9452b976bb15e3d8cafce157ad from=+13128107197 to=+14402764578
+2026-02-06 17:23:58,513 HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-06 17:23:58,517 {"event": "rewrite_metrics", "case_state": "NO_CASE", "latency_ms": 1124.69, "timed_out": false, "validation_failed": false}
+2026-02-06 17:23:58,517 openai_tts_request model=gpt-4o-mini-tts voice=alloy response_format=mp3 text_chars=95
+2026-02-06 17:24:01,015 HTTP Request: POST https://api.openai.com/v1/audio/speech "HTTP/1.1 200 OK"
+2026-02-06 17:24:02,401 openai_tts_success status=200 bytes=100224 content_type=audio/mpeg magic=fff3c4c4005b6439
+2026-02-06 17:24:02,401 {"event": "http_request", "request_id": "acee8d7f-1a49-4c43-88fb-58cef3380a76", "method": "POST", "path": "/v1/voice/twilio/inbound", "status_code": 200, "latency_ms": 5018.4, "case_id": null}
+2026-02-06 17:24:02,591 {"event": "http_request", "request_id": "376a25c1-9856-4745-8767-b984755bcd8a", "method": "GET", "path": "/v1/voice/audio/2c7fd790-500f-4181-8b37-2413d400c39e.mp3", "status_code": 200, "latency_ms": 3.91, "case_id": null}
+2026-02-06 17:24:12,428 {"event":"background_worker_stopped"}

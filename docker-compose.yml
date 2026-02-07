@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shs_agent
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shs_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SHS_REPOSITORY_BACKEND: postgres
+      SHS_DATABASE_URL: postgresql://postgres:postgres@db:5432/shs_agent
+      SHS_API_KEY: dev-api-key
+      SHS_SEED_DEMO_DATA: "true"
+      SHS_OPENAI_API_KEY: ${SHS_OPENAI_API_KEY}
+      SHS_DEEPGRAM_API_KEY: ${SHS_DEEPGRAM_API_KEY}
+      SHS_TWILIO_ACCOUNT_SID: ${SHS_TWILIO_ACCOUNT_SID}
+      SHS_TWILIO_PHONE_NUMBER_SID: ${SHS_TWILIO_PHONE_NUMBER_SID}
+      SHS_TWILIO_AUTH_TOKEN: ${SHS_TWILIO_AUTH_TOKEN}
+    ports:
+      - "8000:8000"
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    depends_on:
+      - api
+    command: ["http", "api:8000"]
+    env_file:
+      - .env
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+
+  twilio-updater:
+    image: python:3.11-slim
+    depends_on:
+      - ngrok
+    env_file:
+      - .env
+    environment:
+      TWILIO_ACCOUNT_SID: ${SHS_TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${SHS_TWILIO_AUTH_TOKEN}
+      TWILIO_PHONE_NUMBER_SID: ${SHS_TWILIO_PHONE_NUMBER_SID}
+    volumes:
+      - ./scripts:/scripts
+    command: >
+      sh -c "pip install --no-cache-dir requests twilio &&
+             python /scripts/update_webhook.py"

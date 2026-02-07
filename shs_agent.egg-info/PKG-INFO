@@ -1,0 +1,203 @@
+Metadata-Version: 2.4
+Name: shs-agent
+Version: 0.1.0
+Summary: Service workflow orchestration API for SHS diagnostic agent
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi==0.116.1
+Requires-Dist: httpx==0.28.1
+Requires-Dist: pydantic-settings==2.10.1
+Requires-Dist: psycopg[binary]==3.2.9
+Requires-Dist: psycopg-pool==3.2.3
+Requires-Dist: uvicorn==0.35.0
+Requires-Dist: websockets==15.0.1
+Provides-Extra: dev
+Requires-Dist: pytest==8.4.1; extra == "dev"
+
+# SHS Agent (FastAPI MVP)
+
+Initial implementation of the hardened architecture:
+
+- Deterministic orchestrator state machine
+- Canonical case/event store (memory or Postgres)
+- Strict request/response contracts with Pydantic
+- Tool-style endpoints for vision and availability
+- API key protection, request-size guardrails, and tool endpoint rate limiting
+- Structured request + idempotency logs
+- Async job queue skeleton for vision and availability processing
+- Optional background worker loop for automatic job processing
+- Retry/backoff with dead-letter status for exhausted async jobs
+- Voice session API skeleton for inbound calls and live utterance handling
+
+## Run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install ".[dev]"
+uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs`.
+Readiness endpoint: `GET /ready` (validates DB + migration table for Postgres mode).
+
+Non-health endpoints require `X-API-Key` header (default: `dev-api-key`).
+Admin job-control endpoints also require `X-Admin-API-Key` (default: `dev-admin-key`).
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust values as needed.
+
+## Postgres Repository
+
+By default, the app uses an in-memory repository.
+
+To switch to Postgres:
+
+```bash
+export SHS_REPOSITORY_BACKEND=postgres
+export SHS_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shs_agent
+python scripts/migrate.py
+uvicorn app.main:app --reload
+```
+
+Schema migrations are applied explicitly via `python scripts/migrate.py`.
+
+## Commands
+
+```bash
+make migrate
+make test
+make dev
+```
+
+## Async Job Queue (Phase 2)
+
+Submit async jobs, then process them with the worker endpoint:
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/cases/<CASE_ID>/jobs/vision-analysis \
+  -H "X-API-Key: dev-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"idempotency_key":"vision-async-job-001"}'
+
+curl -X POST http://127.0.0.1:8000/v1/jobs/process-next \
+  -H "X-API-Key: dev-api-key" \
+  -H "X-Admin-API-Key: dev-admin-key"
+```
+
+Enable automatic processing (Phase 3) with:
+
+```bash
+export SHS_ENABLE_BACKGROUND_WORKER=true
+export SHS_WORKER_POLL_INTERVAL_SECONDS=0.5
+export SHS_WORKER_RETRY_BASE_DELAY_SECONDS=1.0
+export SHS_WORKER_RETRY_MAX_DELAY_SECONDS=30.0
+```
+
+For persistence across restarts, pair with Postgres:
+
+```bash
+export SHS_REPOSITORY_BACKEND=postgres
+export SHS_JOB_QUEUE_BACKEND=postgres
+export SHS_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shs_agent
+python scripts/migrate.py
+```
+
+Connection pooling is enabled via `psycopg_pool` in Postgres mode.
+Tune with:
+
+```bash
+export SHS_DB_POOL_MIN_SIZE=2
+export SHS_DB_POOL_MAX_SIZE=20
+```
+
+Jobs now retry with exponential backoff and move to `DEAD_LETTER` when max attempts are exhausted.
+Use admin routes to inspect and replay failures:
+
+```bash
+curl -X GET http://127.0.0.1:8000/v1/jobs/dead-letter \
+  -H "X-API-Key: dev-api-key" \
+  -H "X-Admin-API-Key: dev-admin-key"
+```
+
+Queue metrics (admin):
+
+```bash
+curl -X GET http://127.0.0.1:8000/v1/metrics/queue \
+  -H "X-API-Key: dev-api-key" \
+  -H "X-Admin-API-Key: dev-admin-key"
+```
+
+## Voice Agent (Phase 1 Skeleton)
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/voice/inbound \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: dev-api-key" \
+  -d '{"call_id":"call-001","from_number":"+15551234567"}'
+
+curl -X POST http://127.0.0.1:8000/v1/voice/call-001/utterance \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: dev-api-key" \
+  -d '{"transcript":"My washer is not draining","is_final":true}'
+```
+
+## Twilio Voice Webhooks
+
+Twilio-compatible routes are available and return TwiML:
+
+- `POST /v1/voice/twilio/inbound`
+- `POST /v1/voice/twilio/utterance`
+- `POST /v1/voice/twilio/status`
+- `POST /v1/voice/twilio/stream/inbound` (real-time media stream)
+- `WS /v1/voice/twilio/media-stream?call_id=<CallSid>`
+
+These routes are public (no API key) and support optional signature validation via:
+
+```bash
+export SHS_TWILIO_AUTH_TOKEN=your_twilio_auth_token
+```
+
+Provider integrations:
+
+- STT: Deepgram (transcribes Twilio `RecordingUrl`)
+- TTS: ElevenLabs (generates MP3, served from `/v1/voice/audio/{id}.mp3`)
+
+Configure with:
+
+```bash
+export SHS_DEEPGRAM_API_KEY=your_deepgram_api_key
+export SHS_DEEPGRAM_MODEL=nova-3
+export SHS_ELEVENLABS_API_KEY=your_elevenlabs_api_key
+export SHS_ELEVENLABS_VOICE_ID=your_voice_id
+export SHS_ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+```
+
+For real-time mode in Twilio number settings, use:
+
+`https://<public-url>/v1/voice/twilio/stream/inbound`
+
+Optional integration tests (real Postgres):
+
+```bash
+export SHS_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shs_agent
+python -m pytest -q tests/test_postgres_repository_integration.py
+```
+
+## Docker Compose
+
+```bash
+docker compose up --build
+```
+
+This starts both the API and Postgres. Run migrations from the API container:
+
+```bash
+docker compose exec api python scripts/migrate.py
+```
+
+## Next upgrades
+
+- Add richer authz, PII redaction middleware, and distributed tracing
+- Add dashboard/metrics for queue depth, retry rate, and dead-letter trends
